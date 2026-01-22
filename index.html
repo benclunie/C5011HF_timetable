@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Module Calendar (12 Weeks)</title>
+  <style>
+    :root{
+      /* Light mode palette */
+      --bg:#f6f8ff;
+      --card:#ffffff;
+      --card2:#fbfcff;
+      --text:#0f172a;     /* slate-900 */
+      --muted:#475569;    /* slate-600 */
+      --border:#d7def0;
+      --chip:#eef2ff;     /* indigo-50 */
+      --accent:#3b82f6;   /* blue-500 */
+      --accent2:#10b981;  /* emerald-500 */
+      --warn:#f59e0b;     /* amber-500 */
+      --shadow: 0 12px 28px rgba(15,23,42,.10);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(59,130,246,.12), transparent 60%),
+        radial-gradient(900px 600px at 90% 0%, rgba(16,185,129,.08), transparent 55%),
+        var(--bg);
+      color:var(--text);
+    }
+
+    header{
+      padding:28px 18px 10px;
+      max-width:1200px;
+      margin:0 auto;
+    }
+    h1{
+      margin:0 0 6px;
+      font-size: clamp(20px, 3vw, 30px);
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:0 0 16px;
+      color:var(--muted);
+      line-height:1.4;
+    }
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      padding:14px;
+      background: rgba(255,255,255,.82);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .toolbar input, .toolbar select, .toolbar button{
+      border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.95);
+      color: var(--text);
+      padding:10px 12px;
+      font-size:14px;
+      outline:none;
+    }
+    .toolbar input{
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+    .toolbar select{ flex: 0 0 180px; }
+    .toolbar button{
+      cursor:pointer;
+      transition: transform .05s ease, border-color .2s ease, background .2s ease;
+      flex: 0 0 auto;
+    }
+    .toolbar button:hover{
+      border-color: rgba(59,130,246,.45);
+      background: rgba(59,130,246,.06);
+    }
+    .toolbar button:active{ transform: translateY(1px); }
+
+    main{
+      max-width:1200px;
+      margin:16px auto 40px;
+      padding:0 18px;
+    }
+
+    /* ---- 4 x 4 grid ---- */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:14px;
+    }
+    @media (max-width: 1100px){
+      .grid{ grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 650px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .week-card{
+      background: linear-gradient(180deg, var(--card), var(--card2));
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      padding:14px;
+      box-shadow: var(--shadow);
+      cursor:pointer;
+      min-height: 220px; /* expanded so more is visible */
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      transition: transform .12s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .week-card:hover{
+      transform: translateY(-2px);
+      border-color: rgba(59,130,246,.40);
+      box-shadow: 0 16px 34px rgba(15,23,42,.12);
+    }
+
+    .week-top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .week-title{
+      font-weight:800;
+      letter-spacing:.2px;
+      line-height:1.1;
+      font-size:16px;
+    }
+    .week-dates{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:4px;
+    }
+    .count{
+      font-size:12px;
+      padding:6px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(238,242,255,.7);
+      color: var(--text);
+      white-space:nowrap;
+    }
+
+    .mini{
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+    }
+    .chip{
+      font-size:12px;
+      padding:6px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(238,242,255,.75);
+      color:var(--text);
+      display:inline-flex;
+      gap:6px;
+      align-items:center;
+    }
+    .chip .dot{
+      width:8px;height:8px;border-radius:99px;background:var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+    }
+    .chip.warn .dot{ background: var(--warn); box-shadow: 0 0 0 3px rgba(245,158,11,.14); }
+    .chip.ok .dot{ background: var(--accent2); box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
+
+    /* New: session preview list inside each card */
+    .preview{
+      margin-top:2px;
+      display:grid;
+      gap:8px;
+    }
+    .preview-row{
+      padding:10px 10px;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255,255,255,.8);
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .preview-line1{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      font-size:12px;
+      color: var(--muted);
+    }
+    .preview-line1 strong{
+      color: var(--text);
+      font-weight:700;
+    }
+    .preview-line2{
+      font-size:13px;
+      color: var(--text);
+      font-weight:650;
+      line-height:1.25;
+      /* keep tidy */
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+    }
+    .more{
+      margin-top:auto;
+      font-size:12px;
+      color: var(--muted);
+      padding-top:2px;
+    }
+
+    /* Modal */
+    .modal-wrap{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:18px;
+      background: rgba(15,23,42,.35);
+      backdrop-filter: blur(6px);
+    }
+    .modal{
+      width:min(980px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(246,248,255,.98));
+      border:1px solid rgba(59,130,246,.22);
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(15,23,42,.25);
+      overflow:hidden;
+      transform: translateY(12px);
+      animation: pop .18s ease forwards;
+    }
+    @keyframes pop{ to{ transform: translateY(0);} }
+    .modal-head{
+      padding:16px 16px 12px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+    }
+    .modal-head h2{
+      margin:0;
+      font-size:18px;
+    }
+    .modal-head .meta{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .close{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.95);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 12px;
+      cursor:pointer;
+    }
+
+    .modal-body{
+      padding:14px 16px 18px;
+      display:grid;
+      gap:12px;
+    }
+    .session{
+      background: rgba(255,255,255,.95);
+      border:1px solid var(--border);
+      border-radius: 16px;
+      padding:12px;
+      display:grid;
+      gap:8px;
+    }
+    .session-top{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .session-title{
+      font-weight:800;
+    }
+    .session-sub{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.35;
+    }
+    .pill{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(238,242,255,.7);
+      white-space:nowrap;
+    }
+    .pill.tbc{
+      border-color: rgba(245,158,11,.35);
+      background: rgba(245,158,11,.08);
+      color: #7a4b00;
+    }
+
+    footer{
+      max-width:1200px;
+      margin:0 auto;
+      padding:0 18px 30px;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+    code{ background: rgba(238,242,255,.85); padding:2px 6px; border-radius:8px; border:1px solid var(--border); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Module Calendar (12 Weeks)</h1>
+  <p class="sub">
+    Click a week to view all sessions. Cards show key details at-a-glance.
+  </p>
+    <p class="sub">
+    Tutors: BC - Ben Clunie; SI - Simon Irvin; HC - Heather Campbell; SS - Simon Segar
+  </p>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search (e.g., BC, PC003, Presentations, Lab)..." />
+    <select id="tutor">
+      <option value="">All tutors</option>
+    </select>
+    <select id="room">
+      <option value="">All rooms</option>
+    </select>
+    <button id="reset" title="Clear filters">Reset</button>
+    <button id="print" title="Print current view">Print</button>
+  </div>
+</header>
+
+<main>
+  <div id="grid" class="grid" aria-label="Weeks grid"></div>
+</main>
+
+<div id="modalWrap" class="modal-wrap" role="dialog" aria-modal="true" aria-label="Week details">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 id="modalTitle">Week</h2>
+        <div id="modalMeta" class="meta"></div>
+      </div>
+      <button class="close" id="closeModal">Close</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<footer>
+  Rooms marked <strong>TBC</strong> will be updated after clarification with timetabling
+</footer>
+
+<script>
+  // ---- Data ----
+  const WEEKS = [
+    { week: 16, dateRange: "11 Feb – 13 Feb", sessions: [
+      { when: "11 Feb, 09:00–11:00", room: "B13", tutor: "BC", title: "Lecture / Tutorial / Assignment Launch 1" },
+      { when: "13 Feb, 09:00–11:00", room: "FF15", tutor: "BC", title: "Lecture / Tutorial / Assignment Launch 1" },
+    ]},
+    { week: 17, dateRange: "17 Feb – 19 Feb", sessions: [
+      { when: "17 Feb, 09:00–11:00", room: "B12", tutor: "SI", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+      { when: "19 Feb, 14:00–16:00", room: "FF17", tutor: "SI", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+    ]},
+    { week: 18, dateRange: "25 Feb – 26 Feb", sessions: [
+      { when: "25 Feb, 09:00–11:00", room: "B12", tutor: "SI", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+      { when: "26 Feb, 14:00–16:00", room: "TBC", tutor: "SI", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+    ]},
+    { week: 19, dateRange: "02 Mar – 05 Mar", sessions: [
+      { when: "02 Mar, 14:00–16:00", room: "B13", tutor: "HC", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+      { when: "05 Mar, 14:00–16:00", room: "PC003", tutor: "HC", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+    ]},
+    { week: 20, dateRange: "09 Mar – 12 Mar", sessions: [
+      { when: "09 Mar, 15:00–17:00", room: "TBC", tutor: "HC", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+      { when: "12 Mar, 15:00–17:00", room: "B11", tutor: "HC", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+    ]},
+    { week: 21, dateRange: "15 Mar – 19 Mar", sessions: [
+      { when: "15 Mar, 14:00–16:00", room: "B13", tutor: "SS", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+      { when: "19 Mar, 14:00–16:00", room: "PC003", tutor: "SS", title: "Lecture / Tutorial (Presentation prep – 1 hr)" },
+    ]},
+    { week: 22, dateRange: "23 Mar – 26 Mar", sessions: [
+      { when: "23 Mar, 14:00–16:00", room: "B13", tutor: "BC / SS", title: "Presentations" },
+      { when: "26 Mar, 14:00–16:00", room: "PC003", tutor: "BC / SS", title: "Presentations" },
+    ]},
+    { week: 23, dateRange: "27 Apr – 01 May", sessions: [
+      { when: "27 Apr, 14:00–16:00", room: "B13", tutor: "BC", title: "Lecture / Lab Practical" },
+      { when: "30 Apr, 14:00–16:00", room: "PC003", tutor: "BC", title: "Lecture / Lab Practical" },
+      { when: "01 May, 09:00–11:00", room: "S20", tutor: "BC", title: "Lecture / Lab Practical" },
+    ]},
+    { week: 24, dateRange: "05 May – 07 May", sessions: [
+      { when: "05 May, 14:00–16:00", room: "B10", tutor: "SS", title: "Lecture / Lab Practical" },
+      { when: "07 May, 09:00–11:00", room: "S20", tutor: "SS", title: "Lecture / Lab Practical" },
+      { when: "07 May, 14:00–16:00", room: "PC003", tutor: "SS", title: "Lecture / Lab Practical" },
+    ]},
+    { week: 26, dateRange: "18 May – 22 May", sessions: [
+      { when: "18 May, 14:00–16:00", room: "B13", tutor: "SS", title: "Lecture / Lab Practical" },
+      { when: "21 May, 14:00–16:00", room: "PC003", tutor: "SS", title: "Lecture / Lab Practical" },
+      { when: "22 May, 09:00–11:00", room: "S20", tutor: "SS", title: "Lecture / Lab Practical" },
+    ]},
+    { week: 27, dateRange: "27 May – 29 May", sessions: [
+      { when: "27 May, 09:00–11:00", room: "B13", tutor: "BC", title: "Lecture / Lab Practical" },
+      { when: "28 May, 14:00–16:00", room: "PC003", tutor: "BC", title: "Lecture / Lab Practical" },
+      { when: "29 May, 09:00–11:00", room: "S20", tutor: "BC", title: "Lecture / Lab Practical" },
+    ]},
+    { week: 28, dateRange: "01 Jun – 05 Jun", sessions: [
+      { when: "01 Jun, 14:00–16:00", room: "B13", tutor: "BC", title: "Computer Lab" },
+      { when: "05 Jun, 09:00–11:00", room: "S20", tutor: "BC", title: "Computer Lab" },
+    ]},
+  ];
+
+  // ---- Utilities ----
+  const uniq = (arr) => [...new Set(arr)].sort((a,b)=>a.localeCompare(b));
+  const norm = (s) => (s||"").toLowerCase();
+  const firstWords = (s, n=10) => (s||"").split(/\s+/).slice(0,n).join(" ");
+
+  function getAllTutors(){
+    const tutors = [];
+    WEEKS.forEach(w => w.sessions.forEach(s => {
+      (s.tutor || "").split("/").map(x=>x.trim()).filter(Boolean).forEach(t => tutors.push(t));
+    }));
+    return uniq(tutors);
+  }
+
+  function getAllRooms(){
+    const rooms = [];
+    WEEKS.forEach(w => w.sessions.forEach(s => rooms.push(s.room || "")));
+    return uniq(rooms.filter(Boolean));
+  }
+
+  // ---- Elements ----
+  const grid = document.getElementById("grid");
+  const q = document.getElementById("q");
+  const tutorSel = document.getElementById("tutor");
+  const roomSel = document.getElementById("room");
+  const resetBtn = document.getElementById("reset");
+  const printBtn = document.getElementById("print");
+
+  const modalWrap = document.getElementById("modalWrap");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalMeta = document.getElementById("modalMeta");
+  const modalBody = document.getElementById("modalBody");
+  const closeModal = document.getElementById("closeModal");
+
+  function populateFilters(){
+    getAllTutors().forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t;
+      opt.textContent = t;
+      tutorSel.appendChild(opt);
+    });
+
+    getAllRooms().forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = r;
+      roomSel.appendChild(opt);
+    });
+  }
+
+  function weekMatchesFilters(week){
+    const query = norm(q.value.trim());
+    const tutor = tutorSel.value;
+    const room = roomSel.value;
+
+    const sessionText = week.sessions.map(s => `${s.when} ${s.room} ${s.tutor} ${s.title}`).join(" | ");
+    const queryOk = !query || norm(`week ${week.week} ${week.dateRange} ${sessionText}`).includes(query);
+    const tutorOk = !tutor || week.sessions.some(s => (s.tutor||"").split("/").map(x=>x.trim()).includes(tutor));
+    const roomOk = !room || week.sessions.some(s => (s.room||"") === room);
+    return queryOk && tutorOk && roomOk;
+  }
+
+  function render(){
+    grid.innerHTML = "";
+    const visibleWeeks = WEEKS.filter(weekMatchesFilters);
+
+    visibleWeeks.forEach(week => {
+      const el = document.createElement("div");
+      el.className = "week-card";
+      el.tabIndex = 0;
+      el.setAttribute("role","button");
+      el.setAttribute("aria-label", `Open Week ${week.week} details`);
+
+      const tutors = uniq(
+        week.sessions.flatMap(s => (s.tutor||"").split("/").map(x=>x.trim()).filter(Boolean))
+      );
+
+      const tbcCount = week.sessions.filter(s => (s.room||"") === "TBC").length;
+
+      // Show first 2 sessions in the card as a preview
+      const previewSessions = week.sessions.slice(0,2).map(s => `
+        <div class="preview-row">
+          <div class="preview-line1">
+            <span><strong>${escapeHtml(s.tutor || "—")}</strong> • ${escapeHtml(s.room || "—")}</span>
+            <span>${escapeHtml(s.when || "—")}</span>
+          </div>
+          <div class="preview-line2">${escapeHtml(s.title || "Session")}</div>
+        </div>
+      `).join("");
+
+      const remaining = Math.max(0, week.sessions.length - 2);
+
+      el.innerHTML = `
+        <div class="week-top">
+          <div>
+            <div class="week-title">Week ${week.week}</div>
+            <div class="week-dates">${escapeHtml(week.dateRange)}</div>
+          </div>
+          <div class="count">${week.sessions.length} session${week.sessions.length===1?"":"s"}</div>
+        </div>
+
+        <div class="mini">
+          ${tutors.slice(0,4).map(t => `
+            <span class="chip ok"><span class="dot"></span>${escapeHtml(t)}</span>
+          `).join("")}
+          ${tutors.length>4 ? `<span class="chip"><span class="dot"></span>+${tutors.length-4} more</span>` : ""}
+          ${tbcCount ? `<span class="chip warn"><span class="dot"></span>${tbcCount} room TBC</span>` : ""}
+        </div>
+
+        <div class="preview">
+          ${previewSessions}
+        </div>
+
+        <div class="more">
+          ${remaining ? `+${remaining} more session${remaining===1?"":"s"} (click to view all)` : `Click to view details`}
+        </div>
+      `;
+
+      el.addEventListener("click", () => openWeek(week));
+      el.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openWeek(week); }
+      });
+
+      grid.appendChild(el);
+    });
+
+    if(visibleWeeks.length === 0){
+      const empty = document.createElement("div");
+      empty.style.gridColumn = "1 / -1";
+      empty.style.padding = "14px";
+      empty.style.border = "1px dashed rgba(59,130,246,.35)";
+      empty.style.borderRadius = "16px";
+      empty.style.color = "var(--muted)";
+      empty.textContent = "No weeks match your filters. Try clearing search/filters.";
+      grid.appendChild(empty);
+    }
+  }
+
+  function openWeek(week){
+    modalTitle.textContent = `Week ${week.week}`;
+    modalMeta.textContent = `${week.dateRange} • ${week.sessions.length} session${week.sessions.length===1?"":"s"}`;
+
+    modalBody.innerHTML = week.sessions.map(s => {
+      const isTBC = (s.room || "") === "TBC";
+      return `
+        <div class="session">
+          <div class="session-top">
+            <div class="session-title">${escapeHtml(s.title || "Session")}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <span class="pill">${escapeHtml(s.tutor || "—")}</span>
+              <span class="pill ${isTBC ? "tbc":""}">${escapeHtml(s.room || "—")}</span>
+              <span class="pill">${escapeHtml(s.when || "—")}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    modalWrap.style.display = "flex";
+  }
+
+  function closeWeek(){
+    modalWrap.style.display = "none";
+  }
+
+  function escapeHtml(str){
+    return (str||"").replace(/[&<>"']/g, (m) => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+
+  // ---- Events ----
+  [q, tutorSel, roomSel].forEach(el => el.addEventListener("input", render));
+  resetBtn.addEventListener("click", () => {
+    q.value = "";
+    tutorSel.value = "";
+    roomSel.value = "";
+    render();
+  });
+  printBtn.addEventListener("click", () => window.print());
+
+  closeModal.addEventListener("click", closeWeek);
+  modalWrap.addEventListener("click", (e) => { if(e.target === modalWrap) closeWeek(); });
+  document.addEventListener("keydown", (e) => { if(e.key === "Escape") closeWeek(); });
+
+  // ---- Init ----
+  populateFilters();
+  render();
+</script>
+</body>
+</html>
